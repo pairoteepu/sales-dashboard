@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bath & Kitchen Thailand — Sales Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap');
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Sarabun', sans-serif; background: #f0f4f8; color: #1e293b; font-size: 14px; }
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+  .header { background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); color: white; padding: 18px 28px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+  .header-left h1 { font-size: 20px; font-weight: 700; }
+  .header-left p { font-size: 12px; opacity: 0.75; margin-top: 2px; }
+  .header-right { font-size: 12px; opacity: 0.7; text-align: right; }
+  .main { flex: 1; padding: 24px 28px; max-width: 1400px; width: 100%; margin: 0 auto; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .kpi-card { background: white; border-radius: 12px; padding: 20px 22px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 4px solid var(--accent); }
+  .kpi-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; font-weight: 600; }
+  .kpi-card .value { font-size: 30px; font-weight: 700; color: #1e293b; line-height: 1; margin: 6px 0 4px; }
+  .kpi-card .sub { font-size: 12px; color: #94a3b8; }
+  .kpi-card .icon { font-size: 22px; margin-bottom: 4px; }
+  .kpi-card.blue { --accent: #2563eb; }
+  .kpi-card.green { --accent: #16a34a; }
+  .kpi-card.amber { --accent: #d97706; }
+  .kpi-card.red { --accent: #dc2626; }
+  .tab-bar { display: flex; gap: 4px; background: white; border-radius: 10px; padding: 6px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); width: fit-content; }
+  .tab-btn { padding: 9px 20px; border-radius: 7px; border: none; cursor: pointer; font-family: 'Sarabun', sans-serif; font-size: 13px; font-weight: 500; background: transparent; color: #64748b; transition: all 0.15s; }
+  .tab-btn.active { background: #2563eb; color: white; box-shadow: 0 2px 8px rgba(37,99,235,0.3); }
+  .tab-btn:hover:not(.active) { background: #f1f5f9; color: #1e293b; }
+  .panel { background: white; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+  .panel-header { padding: 18px 22px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .panel-title { font-size: 15px; font-weight: 700; }
+  .panel-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; }
+  .filter-input { padding: 7px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: 'Sarabun', sans-serif; font-size: 13px; outline: none; background: #f8fafc; transition: border-color 0.15s; }
+  .filter-input:focus { border-color: #2563eb; background: white; }
+  .filter-input.search { width: 220px; }
+  select.filter-input { cursor: pointer; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead th { padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: #64748b; background: #f8fafc; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid #f1f5f9; transition: background 0.1s; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody td { padding: 11px 14px; vertical-align: middle; }
+  tbody tr:last-child { border-bottom: none; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .badge-green { background: #dcfce7; color: #15803d; }
+  .badge-amber { background: #fef3c7; color: #92400e; }
+  .badge-red { background: #fee2e2; color: #dc2626; }
+  .badge-blue { background: #dbeafe; color: #1d4ed8; }
+  .badge-gray { background: #f1f5f9; color: #475569; }
+  .sku { font-family: monospace; font-size: 12px; background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 4px; }
+  .price { font-weight: 600; }
+  .price-best { font-weight: 700; color: #16a34a; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; }
+  .margin-high { color: #16a34a; font-weight: 600; }
+  .margin-low { color: #dc2626; font-weight: 600; }
+  .margin-mid { color: #d97706; font-weight: 600; }
+  .stock-bar-wrap { width: 100px; }
+  .stock-bar { height: 6px; border-radius: 99px; background: #e2e8f0; overflow: hidden; }
+  .stock-fill { height: 100%; border-radius: 99px; }
+  .fill-green { background: #22c55e; }
+  .fill-amber { background: #f59e0b; }
+  .fill-red { background: #ef4444; }
+  .stock-label { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+  .alert-row { background: #fff7ed !important; }
+  .critical-row { background: #fff1f2 !important; }
+  .alert-banner { background: #fff1f2; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert-banner h3 { font-size: 13px; font-weight: 700; color: #dc2626; }
+  .alert-banner p { font-size: 12px; color: #7f1d1d; margin-top: 2px; }
+  .summary-row td { background: #f8fafc; font-weight: 600; border-top: 2px solid #e2e8f0; }
+  .empty { text-align: center; padding: 48px; color: #94a3b8; }
+  .channel-tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+  .ch-web { background: #dbeafe; color: #1e40af; }
+  .ch-shopee { background: #ffedd5; color: #c2410c; }
+  .ch-lazada { background: #ede9fe; color: #6d28d9; }
+  .ch-tiktok { background: #fce7f3; color: #be185d; }
+  .product-name-th { font-weight: 600; }
+  .product-name-en { font-size: 11px; color: #94a3b8; margin-top: 1px; }
+  .action-warn { color: #dc2626; font-weight: 600; font-size: 12px; }
+  .action-soon { color: #d97706; font-weight: 600; font-size: 12px; }
+  .action-ok { color: #94a3b8; font-size: 12px; }
+  @media (max-width: 768px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } .main { padding: 16px; } .header { padding: 14px 16px; } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo } = React;
+
+const PRODUCTS = [{"sku": "JF-FC-001", "nameTH": "ก๊อกน้ำห้องครัว รุ่น Classic", "nameEN": "Kitchen Faucet - Classic Series", "category": "Faucets", "brand": "JensFoss", "material": "Stainless Steel 304", "color": "Brushed Nickel", "size": "250mm x 350mm", "weight": 1.8, "warranty": "5 Years", "webPrice": 1990, "shopee": 1890, "lazada": 1950, "tiktok": 1850, "stock": 145, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-FC-002", "nameTH": "ก๊อกน้ำอ่างล้างจาน แบบดึงยืด", "nameEN": "Pull-Down Kitchen Faucet", "category": "Faucets", "brand": "JensFoss", "material": "Brass + Chrome", "color": "Chrome", "size": "230mm x 400mm", "weight": 2.1, "warranty": "5 Years", "webPrice": 2890, "shopee": 2790, "lazada": 2850, "tiktok": 2690, "stock": 82, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-SH-001", "nameTH": "ฝักบัวอาบน้ำ Rain Shower", "nameEN": "Rain Shower Head - Premium", "category": "Showers", "brand": "JensFoss", "material": "ABS + Stainless Steel", "color": "Matte Black", "size": "300mm diameter", "weight": 1.2, "warranty": "3 Years", "webPrice": 1590, "shopee": 1490, "lazada": 1550, "tiktok": 1450, "stock": 210, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-SH-002", "nameTH": "ชุดฝักบัว Hand Shower + สาย", "nameEN": "Hand Shower Set with Hose", "category": "Showers", "brand": "JensFoss", "material": "ABS Chrome Plated", "color": "Silver", "size": "120mm x 250mm", "weight": 0.6, "warranty": "2 Years", "webPrice": 790, "shopee": 750, "lazada": 790, "tiktok": 720, "stock": 350, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-AC-001", "nameTH": "ที่แขวนผ้า Towel Bar 60cm", "nameEN": "Towel Bar 60cm - Modern", "category": "Accessories", "brand": "JensFoss", "material": "Stainless Steel 304", "color": "Brushed Nickel", "size": "600mm x 60mm", "weight": 0.8, "warranty": "3 Years", "webPrice": 690, "shopee": 650, "lazada": 690, "tiktok": 620, "stock": 95, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-AC-002", "nameTH": "ที่วางสบู่ Soap Dish ติดผนัง", "nameEN": "Wall-Mounted Soap Dish", "category": "Accessories", "brand": "JensFoss", "material": "Stainless Steel + Glass", "color": "Chrome", "size": "150mm x 120mm", "weight": 0.4, "warranty": "2 Years", "webPrice": 450, "shopee": 420, "lazada": 450, "tiktok": 390, "stock": 8, "stockStatus": "low", "status": "Active"}, {"sku": "JF-VL-001", "nameTH": "วาล์วน้ำ Angle Valve 1/2\"", "nameEN": "Angle Valve 1/2 inch - Heavy Duty", "category": "Valves", "brand": "JensFoss", "material": "Brass Forged", "color": "Chrome", "size": "1/2 inch", "weight": 0.35, "warranty": "5 Years", "webPrice": 390, "shopee": 360, "lazada": 390, "tiktok": 350, "stock": 520, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-BT-001", "nameTH": "อ่างอาบน้ำ Freestanding Bathtub", "nameEN": "Freestanding Acrylic Bathtub", "category": "Bathtubs", "brand": "JensFoss", "material": "Acrylic Reinforced", "color": "White Gloss", "size": "1700mm x 800mm x 580mm", "weight": 45, "warranty": "10 Years", "webPrice": 19900, "shopee": 18900, "lazada": 19500, "tiktok": 18500, "stock": 12, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-SK-001", "nameTH": "อ่างล้างหน้า Countertop Basin", "nameEN": "Countertop Wash Basin - Round", "category": "Sinks", "brand": "JensFoss", "material": "Ceramic", "color": "White", "size": "420mm diameter x 160mm", "weight": 6.5, "warranty": "5 Years", "webPrice": 3590, "shopee": 3390, "lazada": 3490, "tiktok": 3290, "stock": 38, "stockStatus": "in-stock", "status": "Active"}, {"sku": "JF-FC-003", "nameTH": "ก๊อกน้ำ Sensor Touchless", "nameEN": "Touchless Sensor Faucet", "category": "Faucets", "brand": "JensFoss", "material": "Brass + Zinc Alloy", "color": "Chrome", "size": "200mm x 300mm", "weight": 1.5, "warranty": "3 Years", "webPrice": 4990, "shopee": 4790, "lazada": 4890, "tiktok": 4590, "stock": 3, "stockStatus": "critical", "status": "Draft"}];
+const PRICES   = [{"sku": "JF-FC-001", "product": "Kitchen Faucet - Classic Series", "cost": 850.0, "webPrice": 1990.0, "webMargin": 1.27094117647059, "webNet": 1930.3, "shopeePrice": 1890.0, "shopeeMargin": 1.04564705882353, "shopeeNet": 1738.8, "lazadaPrice": 1950.0, "lazadaMargin": 1.06470588235294, "lazadaNet": 1755.0, "tiktokPrice": 1850.0, "tiktokMargin": 1.04588235294118, "tiktokNet": 1739.0, "bestChannel": "Website"}, {"sku": "JF-FC-002", "product": "Pull-Down Kitchen Faucet", "cost": 1200.0, "webPrice": 2890.0, "webMargin": 1.33608333333333, "webNet": 2803.3, "shopeePrice": 2790.0, "shopeeMargin": 1.139, "shopeeNet": 2566.8, "lazadaPrice": 2850.0, "lazadaMargin": 1.1375, "lazadaNet": 2565.0, "tiktokPrice": 2690.0, "tiktokMargin": 1.10716666666667, "tiktokNet": 2528.6, "bestChannel": "Website"}, {"sku": "JF-SH-001", "product": "Rain Shower Head - Premium", "cost": 650.0, "webPrice": 1590.0, "webMargin": 1.37276923076923, "webNet": 1542.3, "shopeePrice": 1490.0, "shopeeMargin": 1.10892307692308, "shopeeNet": 1370.8, "lazadaPrice": 1550.0, "lazadaMargin": 1.14615384615385, "lazadaNet": 1395.0, "tiktokPrice": 1450.0, "tiktokMargin": 1.09692307692308, "tiktokNet": 1363.0, "bestChannel": "Website"}, {"sku": "JF-SH-002", "product": "Hand Shower Set with Hose", "cost": 320.0, "webPrice": 790.0, "webMargin": 1.3946875, "webNet": 766.3, "shopeePrice": 750.0, "shopeeMargin": 1.15625, "shopeeNet": 690.0, "lazadaPrice": 790.0, "lazadaMargin": 1.221875, "lazadaNet": 711.0, "tiktokPrice": 720.0, "tiktokMargin": 1.115, "tiktokNet": 676.8, "bestChannel": "Website"}, {"sku": "JF-AC-001", "product": "Towel Bar 60cm - Modern", "cost": 280.0, "webPrice": 690.0, "webMargin": 1.39035714285714, "webNet": 669.3, "shopeePrice": 650.0, "shopeeMargin": 1.13571428571429, "shopeeNet": 598.0, "lazadaPrice": 690.0, "lazadaMargin": 1.21785714285714, "lazadaNet": 621.0, "tiktokPrice": 620.0, "tiktokMargin": 1.08142857142857, "tiktokNet": 582.8, "bestChannel": "Website"}, {"sku": "JF-AC-002", "product": "Wall-Mounted Soap Dish", "cost": 180.0, "webPrice": 450.0, "webMargin": 1.425, "webNet": 436.5, "shopeePrice": 420.0, "shopeeMargin": 1.14666666666667, "shopeeNet": 386.4, "lazadaPrice": 450.0, "lazadaMargin": 1.25, "lazadaNet": 405.0, "tiktokPrice": 390.0, "tiktokMargin": 1.03666666666667, "tiktokNet": 366.6, "bestChannel": "Website"}, {"sku": "JF-VL-001", "product": "Angle Valve 1/2 inch - Heavy Duty", "cost": 150.0, "webPrice": 390.0, "webMargin": 1.522, "webNet": 378.3, "shopeePrice": 360.0, "shopeeMargin": 1.208, "shopeeNet": 331.2, "lazadaPrice": 390.0, "lazadaMargin": 1.34, "lazadaNet": 351.0, "tiktokPrice": 350.0, "tiktokMargin": 1.19333333333333, "tiktokNet": 329.0, "bestChannel": "Website"}, {"sku": "JF-BT-001", "product": "Freestanding Acrylic Bathtub", "cost": 8500.0, "webPrice": 19900.0, "webMargin": 1.27094117647059, "webNet": 19303.0, "shopeePrice": 18900.0, "shopeeMargin": 1.04564705882353, "shopeeNet": 17388.0, "lazadaPrice": 19500.0, "lazadaMargin": 1.06470588235294, "lazadaNet": 17550.0, "tiktokPrice": 18500.0, "tiktokMargin": 1.04588235294118, "tiktokNet": 17390.0, "bestChannel": "Website"}, {"sku": "JF-SK-001", "product": "Countertop Wash Basin - Round", "cost": 1500.0, "webPrice": 3590.0, "webMargin": 1.32153333333333, "webNet": 3482.3, "shopeePrice": 3390.0, "shopeeMargin": 1.0792, "shopeeNet": 3118.8, "lazadaPrice": 3490.0, "lazadaMargin": 1.094, "lazadaNet": 3141.0, "tiktokPrice": 3290.0, "tiktokMargin": 1.06173333333333, "tiktokNet": 3092.6, "bestChannel": "Website"}, {"sku": "JF-FC-003", "product": "Touchless Sensor Faucet", "cost": 2200.0, "webPrice": 4990.0, "webMargin": 1.20013636363636, "webNet": 4840.3, "shopeePrice": 4790.0, "shopeeMargin": 1.00309090909091, "shopeeNet": 4406.8, "lazadaPrice": 4890.0, "lazadaMargin": 1.00045454545455, "lazadaNet": 4401.0, "tiktokPrice": 4590.0, "tiktokMargin": 0.961181818181818, "tiktokNet": 4314.6, "bestChannel": "Website"}];
+const INVENTORY = [{"sku": "JF-FC-003", "product": "Touchless Sensor Faucet", "category": "Faucets", "cost": 2200, "stock": 3, "minStock": 10, "reorderNeed": 17, "stockValue": 6600, "status": "critical", "daysOfSupply": 1, "action": "ORDER_NOW"}, {"sku": "JF-AC-002", "product": "Wall-Mounted Soap Dish", "category": "Accessories", "cost": 180, "stock": 8, "minStock": 15, "reorderNeed": 22, "stockValue": 1440, "status": "low", "daysOfSupply": 4, "action": "ORDER_NOW"}, {"sku": "JF-BT-001", "product": "Freestanding Acrylic Bathtub", "category": "Bathtubs", "cost": 8500, "stock": 12, "minStock": 5, "reorderNeed": null, "stockValue": 102000, "status": "ok", "daysOfSupply": 6, "action": "OK"}, {"sku": "JF-SK-001", "product": "Countertop Wash Basin - Round", "category": "Sinks", "cost": 1500, "stock": 38, "minStock": 10, "reorderNeed": null, "stockValue": 57000, "status": "ok", "daysOfSupply": 19, "action": "OK"}, {"sku": "JF-AC-001", "product": "Towel Bar 60cm - Modern", "category": "Accessories", "cost": 280, "stock": 95, "minStock": 20, "reorderNeed": null, "stockValue": 26600, "status": "ok", "daysOfSupply": 47, "action": "OK"}, {"sku": "JF-VL-001", "product": "Angle Valve 1/2 inch - Heavy Duty", "category": "Valves", "cost": 150, "stock": 520, "minStock": 100, "reorderNeed": null, "stockValue": 78000, "status": "ok", "daysOfSupply": 260, "action": "OK"}, {"sku": "JF-FC-002", "product": "Pull-Down Kitchen Faucet", "category": "Faucets", "cost": 1200, "stock": 82, "minStock": 15, "reorderNeed": null, "stockValue": 98400, "status": "ok", "daysOfSupply": 41, "action": "OK"}, {"sku": "JF-SH-001", "product": "Rain Shower Head - Premium", "category": "Showers", "cost": 650, "stock": 210, "minStock": 30, "reorderNeed": null, "stockValue": 136500, "status": "ok", "daysOfSupply": 105, "action": "OK"}, {"sku": "JF-SH-002", "product": "Hand Shower Set with Hose", "category": "Showers", "cost": 320, "stock": 350, "minStock": 50, "reorderNeed": null, "stockValue": 112000, "status": "ok", "daysOfSupply": 175, "action": "OK"}, {"sku": "JF-FC-001", "product": "Kitchen Faucet - Classic Series", "category": "Faucets", "cost": 850, "stock": 145, "minStock": 20, "reorderNeed": null, "stockValue": 123250, "status": "ok", "daysOfSupply": 72, "action": "OK"}];
+const UPDATED_AT = "20 April 2026  06:01 น.";
+
+const fmt = (n) => (n ?? 0).toLocaleString('th-TH');
+const pct = (n) => `${((n - 1) * 100).toFixed(1)}%`;
+
+function StockBadge({ status, qty }) {
+  if (status === 'critical') return <span className="badge badge-red">🔴 วิกฤต ({qty})</span>;
+  if (status === 'low')      return <span className="badge badge-amber">🟡 ใกล้หมด ({qty})</span>;
+  return <span className="badge badge-green">🟢 มีสต็อก ({qty})</span>;
+}
+function StatusBadge({ status }) {
+  return status === 'Draft'
+    ? <span className="badge badge-amber">ร่าง</span>
+    : <span className="badge badge-blue">ใช้งาน</span>;
+}
+function ChannelTag({ channel }) {
+  const cls = { Website:'ch-web', Shopee:'ch-shopee', Lazada:'ch-lazada', TikTok:'ch-tiktok' };
+  return <span className={`channel-tag ${cls[channel]||'ch-web'}`}>{channel}</span>;
+}
+function MarginCell({ val }) {
+  const cls = val >= 1.3 ? 'margin-high' : val >= 1.0 ? 'margin-mid' : 'margin-low';
+  return <span className={cls}>{pct(val)}</span>;
+}
+function StockBar({ stock, minStock, status }) {
+  const max = Math.max(stock, minStock * 3, 10);
+  const pctVal = Math.min((stock / max) * 100, 100);
+  const fillCls = status === 'critical' ? 'fill-red' : status === 'low' ? 'fill-amber' : 'fill-green';
+  return (
+    <div className="stock-bar-wrap">
+      <div className="stock-bar"><div className={`stock-fill ${fillCls}`} style={{width: pctVal+'%'}} /></div>
+      <div className="stock-label">min: {minStock}</div>
+    </div>
+  );
+}
+
+function ProductTab() {
+  const [search, setSearch] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [stockFilter, setStockFilter] = useState('');
+  const cats = [...new Set(PRODUCTS.map(p => p.category))].sort();
+  const filtered = useMemo(() => PRODUCTS.filter(p => {
+    const q = search.toLowerCase();
+    return (!q || p.sku.toLowerCase().includes(q) || p.nameTH.includes(q) || p.nameEN.toLowerCase().includes(q) || p.category.toLowerCase().includes(q))
+        && (!catFilter || p.category === catFilter)
+        && (!statusFilter || p.status === statusFilter)
+        && (!stockFilter || p.stockStatus === stockFilter);
+  }), [search, catFilter, statusFilter, stockFilter]);
+
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <div>
+          <div className="panel-title">📦 รายการสินค้า — Product Catalog</div>
+          <div className="panel-sub">Quick reference for sales team | {filtered.length} รายการ</div>
+        </div>
+        <div className="filters">
+          <input className="filter-input search" placeholder="🔍 ค้นหา SKU, ชื่อสินค้า..." value={search} onChange={e=>setSearch(e.target.value)} />
+          <select className="filter-input" value={catFilter} onChange={e=>setCatFilter(e.target.value)}>
+            <option value="">ทุกหมวด</option>
+            {cats.map(c=><option key={c} value={c}>{c}</option>)}
+          </select>
+          <select className="filter-input" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}>
+            <option value="">ทุกสถานะ</option>
+            <option value="Active">ใช้งาน</option>
+            <option value="Draft">ร่าง</option>
+          </select>
+          <select className="filter-input" value={stockFilter} onChange={e=>setStockFilter(e.target.value)}>
+            <option value="">สต็อกทั้งหมด</option>
+            <option value="in-stock">มีสต็อก</option>
+            <option value="low">ใกล้หมด</option>
+            <option value="critical">วิกฤต</option>
+          </select>
+        </div>
+      </div>
+      <div className="table-wrap">
+        {filtered.length === 0
+          ? <div className="empty"><div style={{fontSize:40}}>🔍</div><div>ไม่พบสินค้าที่ค้นหา</div></div>
+          : (
+          <table>
+            <thead><tr>
+              <th>SKU</th><th>ชื่อสินค้า / Product Name</th><th>หมวด</th>
+              <th>วัสดุ / สี</th><th>ประกัน</th>
+              <th>เว็บ (฿)</th><th>Shopee (฿)</th><th>Lazada (฿)</th><th>TikTok (฿)</th>
+              <th>สต็อก</th><th>สถานะ</th>
+            </tr></thead>
+            <tbody>
+              {filtered.map(p=>(
+                <tr key={p.sku}>
+                  <td><span className="sku">{p.sku}</span></td>
+                  <td><div className="product-name-th">{p.nameTH}</div><div className="product-name-en">{p.nameEN}</div></td>
+                  <td><span className="badge badge-gray">{p.category}</span></td>
+                  <td><div style={{fontSize:12,color:'#475569'}}>{p.material}</div><div style={{fontSize:11,color:'#94a3b8'}}>{p.color}</div></td>
+                  <td style={{whiteSpace:'nowrap',fontSize:12}}>{p.warranty}</td>
+                  <td><span className="price">฿{fmt(p.webPrice)}</span></td>
+                  <td style={{color:'#475569'}}>฿{fmt(p.shopee)}</td>
+                  <td style={{color:'#475569'}}>฿{fmt(p.lazada)}</td>
+                  <td style={{color:'#475569'}}>฿{fmt(p.tiktok)}</td>
+                  <td><StockBadge status={p.stockStatus} qty={p.stock} /></td>
+                  <td><StatusBadge status={p.status} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PriceTab() {
+  const [search, setSearch] = useState('');
+  const filtered = useMemo(() => PRICES.filter(p => {
+    const q = search.toLowerCase();
+    return !q || p.sku.toLowerCase().includes(q) || p.product.toLowerCase().includes(q);
+  }), [search]);
+  const avg = (key) => PRICES.reduce((s,p)=>s+p[key],0)/PRICES.length;
+
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <div>
+          <div className="panel-title">💰 เปรียบเทียบราคา — Price Comparison</div>
+          <div className="panel-sub">Margin และ Net Revenue ทุก Channel | ค่าคอม: เว็บ 3% · Shopee 8% · Lazada 10% · TikTok 6%</div>
+        </div>
+        <div className="filters">
+          <input className="filter-input search" placeholder="🔍 ค้นหาสินค้า..." value={search} onChange={e=>setSearch(e.target.value)} />
+        </div>
+      </div>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>SKU</th><th>สินค้า</th><th>ต้นทุน (฿)</th>
+              <th colSpan="2" style={{textAlign:'center',background:'#eff6ff'}}>🌐 Website</th>
+              <th colSpan="2" style={{textAlign:'center',background:'#fff7ed'}}>🛒 Shopee</th>
+              <th colSpan="2" style={{textAlign:'center',background:'#f5f3ff'}}>🛍 Lazada</th>
+              <th colSpan="2" style={{textAlign:'center',background:'#fdf2f8'}}>🎵 TikTok</th>
+              <th>Best Channel</th>
+            </tr>
+            <tr style={{background:'#f8fafc'}}>
+              <th/><th/><th/>
+              <th style={{background:'#eff6ff',fontSize:10}}>ราคา</th><th style={{background:'#eff6ff',fontSize:10}}>Margin</th>
+              <th style={{background:'#fff7ed',fontSize:10}}>ราคา</th><th style={{background:'#fff7ed',fontSize:10}}>Margin</th>
+              <th style={{background:'#f5f3ff',fontSize:10}}>ราคา</th><th style={{background:'#f5f3ff',fontSize:10}}>Margin</th>
+              <th style={{background:'#fdf2f8',fontSize:10}}>ราคา</th><th style={{background:'#fdf2f8',fontSize:10}}>Margin</th>
+              <th/>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map(p=>(
+              <tr key={p.sku}>
+                <td><span className="sku">{p.sku}</span></td>
+                <td style={{fontWeight:500,fontSize:13}}>{p.product}</td>
+                <td style={{fontWeight:600}}>฿{fmt(p.cost)}</td>
+                <td style={{background:'#f8fbff'}}><span className="price-best">฿{fmt(p.webPrice)}</span></td>
+                <td style={{background:'#f8fbff'}}><MarginCell val={p.webMargin}/></td>
+                <td>฿{fmt(p.shopeePrice)}</td><td><MarginCell val={p.shopeeMargin}/></td>
+                <td>฿{fmt(p.lazadaPrice)}</td><td><MarginCell val={p.lazadaMargin}/></td>
+                <td>฿{fmt(p.tiktokPrice)}</td><td><MarginCell val={p.tiktokMargin}/></td>
+                <td><ChannelTag channel={p.bestChannel}/></td>
+              </tr>
+            ))}
+            <tr className="summary-row">
+              <td colSpan="3" style={{textAlign:'right',color:'#64748b',fontSize:12}}>ค่าเฉลี่ย Margin →</td>
+              <td colSpan="2" style={{background:'#eff6ff',textAlign:'center'}}><span className="margin-high">{pct(avg('webMargin'))}</span></td>
+              <td colSpan="2" style={{background:'#fff7ed',textAlign:'center'}}><span className="margin-mid">{pct(avg('shopeeMargin'))}</span></td>
+              <td colSpan="2" style={{background:'#f5f3ff',textAlign:'center'}}><span className="margin-mid">{pct(avg('lazadaMargin'))}</span></td>
+              <td colSpan="2" style={{background:'#fdf2f8',textAlign:'center'}}><span className="margin-mid">{pct(avg('tiktokMargin'))}</span></td>
+              <td/>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function InventoryTab() {
+  const alerts = INVENTORY.filter(i=>i.action!=='OK');
+  const totalValue = INVENTORY.reduce((s,i)=>s+i.stockValue,0);
+  return (
+    <div>
+      {alerts.length > 0 && (
+        <div className="alert-banner">
+          <div style={{fontSize:20}}>🚨</div>
+          <div>
+            <h3>แจ้งเตือนสต็อก — {alerts.length} รายการต้องดำเนินการ</h3>
+            <p>{alerts.map(a=>`${a.sku} (${a.status==='critical'?'วิกฤต':'ใกล้หมด'})`).join(' · ')}</p>
+          </div>
+        </div>
+      )}
+      <div className="panel">
+        <div className="panel-header">
+          <div>
+            <div className="panel-title">📊 ภาพรวมสต็อก — Inventory Overview</div>
+            <div className="panel-sub">ระดับสต็อก, มูลค่าคลัง, และการแจ้งเตือน | มูลค่ารวม: ฿{fmt(totalValue)}</div>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr>
+              <th>SKU</th><th>สินค้า</th><th>หมวด</th><th>ต้นทุน (฿)</th>
+              <th>คงเหลือ</th><th>Min Stock</th><th>ระดับสต็อก</th>
+              <th>มูลค่าคลัง (฿)</th><th>วันที่เหลือ*</th><th>การดำเนินการ</th>
+            </tr></thead>
+            <tbody>
+              {INVENTORY.map(i=>{
+                const rowCls = i.action==='ORDER_NOW' ? 'critical-row' : i.action==='REORDER_SOON' ? 'alert-row' : '';
+                return (
+                  <tr key={i.sku} className={rowCls}>
+                    <td><span className="sku">{i.sku}</span></td>
+                    <td style={{fontWeight:500}}>{i.product}</td>
+                    <td><span className="badge badge-gray">{i.category}</span></td>
+                    <td>฿{fmt(i.cost)}</td>
+                    <td style={{fontWeight:700,fontSize:15}}>{i.stock}</td>
+                    <td style={{color:'#94a3b8'}}>{i.minStock}</td>
+                    <td><StockBar stock={i.stock} minStock={i.minStock} status={i.status}/></td>
+                    <td style={{fontWeight:600}}>฿{fmt(i.stockValue)}</td>
+                    <td style={{color:i.daysOfSupply<=4?'#dc2626':'#475569',fontWeight:i.daysOfSupply<=4?700:400}}>{i.daysOfSupply} วัน</td>
+                    <td>
+                      {i.action==='ORDER_NOW'    && <span className="action-warn">⚠️ สั่งซื้อทันที!</span>}
+                      {i.action==='REORDER_SOON' && <span className="action-soon">📦 สั่งซื้อเร็วๆ นี้</span>}
+                      {i.action==='OK'           && <span className="action-ok">✓ ปกติ</span>}
+                    </td>
+                  </tr>
+                );
+              })}
+              <tr className="summary-row">
+                <td colSpan="4" style={{textAlign:'right',color:'#64748b',fontSize:12}}>รวมทั้งหมด →</td>
+                <td style={{fontWeight:700}}>{INVENTORY.reduce((s,i)=>s+i.stock,0)}</td>
+                <td colSpan="2"/>
+                <td style={{fontWeight:700}}>฿{fmt(totalValue)}</td>
+                <td colSpan="2"/>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div style={{marginTop:12,fontSize:11,color:'#94a3b8',padding:'0 4px'}}>
+        * วันที่เหลือประมาณการณ์จากยอดขายเฉลี่ย 2 ชิ้น/วัน ต่อ SKU
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState('products');
+  const lowAlerts = INVENTORY.filter(i=>i.action!=='OK').length;
+  const criticalAlerts = INVENTORY.filter(i=>i.action==='ORDER_NOW').length;
+  const totalValue = INVENTORY.reduce((s,i)=>s+i.stockValue,0);
+  const totalUnits = INVENTORY.reduce((s,i)=>s+i.stock,0);
+
+  return (
+    <div className="app">
+      <div className="header">
+        <div className="header-left">
+          <h1>🛁 Bath & Kitchen Thailand — Sales Dashboard</h1>
+          <p>ข้อมูลสำหรับทีมขาย · Sales Reference &amp; Inventory Monitor</p>
+        </div>
+        <div className="header-right">
+          <div>อัปเดต: {UPDATED_AT}</div>
+          <div>Brand: JensFoss · {PRODUCTS.length} SKUs</div>
+        </div>
+      </div>
+      <div className="main">
+        <div className="kpi-grid">
+          <div className="kpi-card blue">
+            <div className="icon">📦</div>
+            <div className="label">Total SKUs / สินค้าทั้งหมด</div>
+            <div className="value">{PRODUCTS.length}</div>
+            <div className="sub">Active: {PRODUCTS.filter(p=>p.status==='Active').length} · Draft: {PRODUCTS.filter(p=>p.status==='Draft').length}</div>
+          </div>
+          <div className="kpi-card green">
+            <div className="icon">🏬</div>
+            <div className="label">Total Units / จำนวนสต็อก</div>
+            <div className="value">{totalUnits.toLocaleString('th-TH')}</div>
+            <div className="sub">ชิ้น ทุก SKU รวมกัน</div>
+          </div>
+          <div className="kpi-card amber">
+            <div className="icon">💵</div>
+            <div className="label">Inventory Value / มูลค่าคลัง</div>
+            <div className="value">฿{(totalValue/1000).toFixed(0)}K</div>
+            <div className="sub">฿{fmt(totalValue)} (ราคาทุน)</div>
+          </div>
+          <div className="kpi-card red">
+            <div className="icon">🚨</div>
+            <div className="label">Low Stock Alerts / แจ้งเตือน</div>
+            <div className="value">{lowAlerts}</div>
+            <div className="sub">วิกฤต: {criticalAlerts} · ใกล้หมด: {lowAlerts-criticalAlerts}</div>
+          </div>
+        </div>
+        <div className="tab-bar">
+          <button className={`tab-btn ${tab==='products'?'active':''}`} onClick={()=>setTab('products')}>📦 สินค้า / Catalog</button>
+          <button className={`tab-btn ${tab==='prices'?'active':''}`} onClick={()=>setTab('prices')}>💰 ราคา / Prices</button>
+          <button className={`tab-btn ${tab==='inventory'?'active':''}`} onClick={()=>setTab('inventory')}>
+            📊 สต็อก / Inventory
+            {lowAlerts > 0 && <span style={{background:'#dc2626',color:'white',borderRadius:'99px',padding:'0 6px',fontSize:'11px',marginLeft:'4px'}}>{lowAlerts}</span>}
+          </button>
+        </div>
+        {tab==='products'  && <ProductTab/>}
+        {tab==='prices'    && <PriceTab/>}
+        {tab==='inventory' && <InventoryTab/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
